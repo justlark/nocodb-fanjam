@@ -129,7 +129,7 @@ const localState = computed({
 })
 
 const timeZoneDisplay = computed(() => {
-  if (!isEeUI) {
+  if (!isColumnTimezoneEnabled) {
     return undefined
   }
   if (!localState.value) {

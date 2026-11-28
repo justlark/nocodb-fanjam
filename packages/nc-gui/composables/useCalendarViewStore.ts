@@ -137,7 +137,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
       return getTimeZoneFromName(calendarRange.value?.[0]?.fk_from_col?.meta?.timezone)?.name
     })
 
-    const timezoneDayjs = reactive(workerWithTimezone(isEeUI, timezone?.value))
+    const timezoneDayjs = reactive(workerWithTimezone(isColumnTimezoneEnabled, timezone?.value))
 
     const searchQuery = reactive({
       value: '',

@@ -257,7 +257,7 @@ export const getDateTimeValue = (modelValue: string | null, params: ParsePlainCe
   const timeFormat = columnMeta?.time_format ?? timeFormats[0]
   // 12hr vs 24hr follows the user's local preference, not the column meta
   const dateTimeFormat = `${dateFormat} ${isUserTime12hrFormat() ? `${timeFormat.replace('HH', 'hh')} A` : timeFormat}`
-  const timezone = isEeUI && columnMeta?.timezone ? getTimeZoneFromName(columnMeta?.timezone) : undefined
+  const timezone = isColumnTimezoneEnabled && columnMeta?.timezone ? getTimeZoneFromName(columnMeta?.timezone) : undefined
   const { timezonize } = withTimezone(timezone?.name)
   const displayTimezone = timezone && columnMeta?.isDisplayTimezone ? ` (${timezone.abbreviation})` : ''
 

@@ -353,10 +353,12 @@ export function useCanvasTable({
           rawField.extra = getUserColOptions(f, baseUsers.value)
         }
 
-        if ([UITypes.DateTime].includes(f.uidt)) {
+        // FanJam: CreatedTime and LastModifiedTime share the DateTime cell renderer, so they honor
+        // the column timezone too.
+        if ([UITypes.DateTime, UITypes.CreatedTime, UITypes.LastModifiedTime].includes(f.uidt)) {
           const meta = parseProp(f.meta)
-          rawField.extra.timezone = isEeUI ? getTimeZoneFromName(meta?.timezone) : undefined
-          rawField.extra.isDisplayTimezone = isEeUI ? meta?.isDisplayTimezone : undefined
+          rawField.extra.timezone = isColumnTimezoneEnabled && meta?.timezone ? getTimeZoneFromName(meta.timezone) : undefined
+          rawField.extra.isDisplayTimezone = isColumnTimezoneEnabled ? meta?.isDisplayTimezone : undefined
         }
         if ([UITypes.Formula].includes(f.uidt)) {
           const referencedColumn = (f.colOptions as FormulaType)?.parsed_tree?.referencedColumn
@@ -373,10 +375,10 @@ export function useCanvasTable({
 
               const extra = {
                 timezone:
-                  isEeUI && displayColumnConfigMeta.isDisplayTimezone
+                  isColumnTimezoneEnabled && displayColumnConfigMeta.isDisplayTimezone
                     ? getTimeZoneFromName(displayColumnConfigMeta.timezone)
                     : undefined,
-                isDisplayTimezone: isEeUI ? displayColumnConfigMeta.isDisplayTimezone : undefined,
+                isDisplayTimezone: isColumnTimezoneEnabled ? displayColumnConfigMeta.isDisplayTimezone : undefined,
               }
               toRaw(displayColumnConfig).extra = extra
             }

@@ -131,6 +131,7 @@ provide(IsToolbarIconMode, isToolbarIconMode)
         <LazySmartsheetToolbarColumnFilterMenu />
         <LazySmartsheetToolbarCalendarToggleSideBar />
       </template>
+      <LazySmartsheetToolbarReload v-if="!isMobileMode && !isPublic" />
       <LazyNcFullScreenToggleButton v-if="showFullScreenToggle" />
     </template>
   </div>

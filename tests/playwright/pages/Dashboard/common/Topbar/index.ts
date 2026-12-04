@@ -100,8 +100,10 @@ export class TopbarPage extends BasePage {
   }
 
   async clickRefresh() {
-    await this.get().locator(`.nc-icon-reload`).waitFor({ state: 'visible' });
-    await this.get().locator(`.nc-icon-reload`).click();
+    // The refresh button lives in the view toolbar, below the top bar
+    const reloadBtn = this.rootPage.locator('.nc-table-toolbar [data-testid="nc-toolbar-reload-btn"]');
+    await reloadBtn.waitFor({ state: 'visible' });
+    await reloadBtn.click();
     await this.rootPage.waitForLoadState('networkidle');
     await new Promise<void>(resolve => {
       setTimeout(() => {

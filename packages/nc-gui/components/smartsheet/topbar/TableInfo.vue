@@ -54,7 +54,7 @@ function openTableDescriptionDialog() {
           class="flex-none min-w-0 rounded-lg h-8 px-2 text-gray-800 font-semibold hover:(bg-gray-100 text-gray-900) flex items-center gap-1 cursor-pointer"
           :class="isMobileMode ? 'max-w-full' : 'max-w-1/3'"
         >
-          <LazyGeneralEmojiPicker v-if="isMobileMode" :emoji="activeTable?.meta?.icon" readonly size="xsmall" class="mr-1">
+          <LazyGeneralEmojiPicker :emoji="activeTable?.meta?.icon" readonly size="xsmall" class="mr-1">
             <template #default>
               <GeneralIcon icon="table" class="min-w-5 !text-gray-700" />
             </template>

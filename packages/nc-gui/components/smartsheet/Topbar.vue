@@ -23,16 +23,6 @@ const { toggleActionPanel, isPanelExpanded: isActionPanelExpanded, isViewActions
 const { isFeatureEnabled } = useBetaFeatureToggle()
 
 const isSharedBase = computed(() => route.value.params.typeOrId === 'base')
-
-const topbarLeftWidth = computed(() => {
-  if (!isSharedBase.value && !isMobileMode.value) {
-    return 'calc(\(100% - 167px - 24px\) / 2)'
-  } else if (isMobileMode.value) {
-    return 'calc(75% - 12px)'
-  } else {
-    return 'calc(\(100% - 12px\) / 2)'
-  }
-})
 </script>
 
 <template>
@@ -49,9 +39,8 @@ const topbarLeftWidth = computed(() => {
     <template v-else>
       <div
         class="flex items-center gap-3 min-w-[calc(100%_-_62px)] md:min-w-[300px]"
-        :style="{
-          width: topbarLeftWidth,
-        }"
+        :class="{ 'flex-1': !isMobileMode }"
+        :style="isMobileMode ? { width: 'calc(75% - 12px)' } : undefined"
       >
         <GeneralOpenLeftSidebarBtn />
         <SmartsheetTopbarTableInfo v-if="!isPublic && !activeAutomationId && !activeDashboardId" />
@@ -66,7 +55,7 @@ const topbarLeftWidth = computed(() => {
         <SmartsheetTopbarEditingState />
       </div>
 
-      <div class="flex items-center justify-end gap-2 flex-1">
+      <div class="flex items-center justify-end gap-2" :class="isMobileMode ? 'flex-1' : 'flex-none'">
         <GeneralApiLoader v-if="!isMobileMode && !activeAutomationId && !activeDashboardId" />
 
         <NcButton

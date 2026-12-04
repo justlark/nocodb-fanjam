@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import axios from 'axios';
 import { Api } from 'nocodb-sdk';
 import { DashboardPage } from '../../../pages/Dashboard';
 import { LoginPage } from '../../../pages/LoginPage';
 import setup, { NcContext, unsetup } from '../../../setup';
+import { getDefaultPwd } from '../../utils/general';
 
 const DESCRIPTION =
   'The rooms, buildings, stages, etc. at the venue. Assign each event to a location, and see which events are being held where.';
@@ -50,14 +52,25 @@ test.describe('Table description strip', () => {
   });
 
   test('shows the description without an edit button to a viewer', async ({ page }) => {
-    const email = `table-desc-viewer-${process.env.TEST_PARALLEL_INDEX ?? '0'}@nocodb.com`;
-    const password = '12345678';
+    // Unique per run: the invite below fails if the user already exists.
+    const email = `table-desc-viewer-${process.env.TEST_PARALLEL_INDEX ?? '0'}-${Date.now()}@nocodb.com`;
+    const password = getDefaultPwd();
 
-    try {
-      await api.auth.signup({ email, password });
-    } catch (e) {
-      // user may already exist from an earlier run
-    }
+    // Public signup is disabled (invite-only), so the super admin invites the user and the
+    // invite token is then used to set a password. The token is only returned when no
+    // mailer is configured, as in CI.
+    const admin = await axios.post('http://localhost:8080/api/v1/auth/user/signin', {
+      email: 'user@nocodb.com',
+      password: getDefaultPwd(),
+    });
+    const adminApi = new Api({
+      baseURL: `http://localhost:8080/`,
+      headers: { 'xc-auth': admin.data.token },
+    });
+    const invite = await adminApi.orgUsers.add({ email, roles: 'org-level-viewer' });
+    expect(invite.invite_token, 'invite token (is a mailer configured?)').toBeTruthy();
+    await api.auth.signup({ email, password, token: invite.invite_token });
+
     await api.auth.baseUserAdd(context.base.id, { roles: 'viewer', email });
 
     await dashboard.signOut();

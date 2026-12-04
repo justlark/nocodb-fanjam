@@ -41,6 +41,12 @@ export const useBases = defineStore('basesStore', () => {
 
   const showProjectList = ref<boolean>(route.value.params.typeOrId === 'base' ? false : !route.value.params.baseId)
 
+  /**
+   * Users who only belong to a single base never see the base list:
+   * they shouldn't need to know what a base is.
+   */
+  const isSingleBase = computed(() => isProjectsLoaded.value && basesList.value.length === 1)
+
   const baseHomeSearchQuery = ref<string>('')
 
   const openedProject = computed(() => (activeProjectId.value ? bases.value.get(activeProjectId.value) : undefined))
@@ -430,6 +436,14 @@ export const useBases = defineStore('basesStore', () => {
     showProjectList.value = true
   })
 
+  watch(
+    [isSingleBase, showProjectList],
+    ([newIsSingleBase, newShowProjectList]) => {
+      if (newIsSingleBase && newShowProjectList) showProjectList.value = false
+    },
+    { immediate: true },
+  )
+
   watch(activeProjectId, () => {
     ncLastVisitedBase().set(activeProjectId.value)
   })
@@ -469,6 +483,7 @@ export const useBases = defineStore('basesStore', () => {
     clearBasesUser,
     isDataSourceLimitReached,
     showProjectList,
+    isSingleBase,
     baseHomeSearchQuery,
     getBaseRoles,
     baseRoles,

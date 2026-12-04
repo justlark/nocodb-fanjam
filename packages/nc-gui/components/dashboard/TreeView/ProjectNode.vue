@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { nextTick } from '@vue/runtime-core'
-import { ProjectRoles, RoleColors, RoleIcons, RoleLabels, WorkspaceRolesToProjectRoles } from 'nocodb-sdk'
+import { ProjectRoles, RoleColors, RoleIcons, RoleLabels, WorkspaceRolesToProjectRoles, stringifyRolesObj } from 'nocodb-sdk'
 import type { BaseType, SourceType, WorkspaceUserRoles } from 'nocodb-sdk'
 import { LoadingOutlined } from '@ant-design/icons-vue'
 
@@ -58,7 +58,7 @@ const { loadProjectTables, openTableCreateDialog: _openTableCreateDialog } = use
 
 const { activeTable } = storeToRefs(useTablesStore())
 
-const { isUIAllowed } = useRoles()
+const { isUIAllowed, orgRoles } = useRoles()
 
 const { meta: metaKey, control } = useMagicKeys()
 
@@ -106,6 +106,25 @@ const baseViewOpen = computed(() => {
 const showBaseOption = (source: SourceType) => {
   return ['airtableImport', 'csvImport', 'jsonImport', 'excelImport'].some((permission) => isUIAllowed(permission, { source }))
 }
+
+/**
+ * Whether the user can do anything beyond inspecting the base (copy info, relations, swagger).
+ * Regular users don't get the base header dropdown at all.
+ * Keep in sync with the options in `TreeView/Project/ActionMenu.vue`.
+ */
+const canManageBase = computed(() => {
+  const roles = [stringifyRolesObj(orgRoles.value), baseRole.value].join()
+
+  return (
+    isUIAllowed('baseRename') ||
+    isUIAllowed('baseDuplicate', { roles }) ||
+    isUIAllowed('baseDelete', { roles }) ||
+    isUIAllowed('baseMiscSettings') ||
+    (!!(base.value?.sources?.[0]?.enabled || (base.value?.sources || []).length > 1) &&
+      !!base.value?.sources?.[0] &&
+      showBaseOption(base.value.sources[0]))
+  )
+})
 
 const enableEditMode = (fromProjectHeader = false) => {
   if (fromProjectHeader) {
@@ -436,7 +455,7 @@ defineExpose({
   <NcDropdown
     :trigger="[isProjectHeader ? 'click' : 'contextmenu']"
     overlay-class-name="nc-dropdown-tree-view-context-menu"
-    :disabled="isProjectHeader ? editMode || isSharedBase || !!isMobileMode : undefined"
+    :disabled="isProjectHeader ? editMode || isSharedBase || !!isMobileMode || !canManageBase : undefined"
   >
     <div
       ref="labelEl"
@@ -497,7 +516,8 @@ defineExpose({
             ref="baseNodeRefs"
             :class="{
               'nc-project-header': isProjectHeader,
-              'text-subHeading2 gap-2 hover:bg-nc-bg-gray-medium h-8 cursor-pointer px-1 max-w-full': isProjectHeader,
+              'text-subHeading2 gap-2 h-8 px-1 max-w-full': isProjectHeader,
+              'hover:bg-nc-bg-gray-medium cursor-pointer': isProjectHeader && canManageBase,
               'flex-grow w-full': isProjectHeader && editMode,
               'bg-nc-bg-gray-medium': isProjectHeader && isProjectNodeContextMenuOpen,
               'h-7 pr-1 pl-2.5 xs:(pl-0) flex-grow w-full': !isProjectHeader,
@@ -580,7 +600,11 @@ defineExpose({
 
             <template v-if="!editMode">
               <template v-if="isProjectHeader">
-                <GeneralIcon v-if="!isMobileMode" icon="chevronDown" class="flex-none text-nc-content-gray-muted" />
+                <GeneralIcon
+                  v-if="!isMobileMode && canManageBase"
+                  icon="chevronDown"
+                  class="flex-none text-nc-content-gray-muted"
+                />
               </template>
               <template v-else>
                 <NcDropdown v-if="!isSharedBase" v-model:visible="isOptionsOpen" :trigger="['click']">

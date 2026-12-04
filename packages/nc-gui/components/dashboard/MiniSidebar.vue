@@ -16,7 +16,7 @@ const { activeWorkspaceId, isWorkspaceSettingsPageOpened, isIntegrationsPageOpen
 
 const { navigateToWorkspaceSettings, navigateToIntegrations: _navigateToIntegrations } = workspaceStore
 
-const { basesList, showProjectList } = storeToRefs(useBases())
+const { basesList, showProjectList, isSingleBase } = storeToRefs(useBases())
 
 const { isSharedBase } = storeToRefs(useBase())
 
@@ -89,6 +89,8 @@ useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
 
   switch (e.code) {
     case 'KeyB': {
+      if (isSingleBase.value) return
+
       e.preventDefault()
       navigateToProjectPage()
       break
@@ -112,7 +114,7 @@ useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
         </div>
       </DashboardMiniSidebarItemWrapper>
 
-      <DashboardMiniSidebarItemWrapper show-in-mobile>
+      <DashboardMiniSidebarItemWrapper v-if="!isSingleBase" show-in-mobile>
         <NcTooltip placement="right" hide-on-click :arrow="false">
           <template #title>
             <div class="flex gap-1.5">

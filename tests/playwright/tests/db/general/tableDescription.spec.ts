@@ -9,13 +9,16 @@ import { getDefaultPwd } from '../../utils/general';
 const DESCRIPTION =
   'The rooms, buildings, stages, etc. at the venue. Assign each event to a location, and see which events are being held where.';
 
-test.describe('Table description strip', () => {
+test.describe('Top bar table name and description', () => {
   let dashboard: DashboardPage;
   let context: NcContext;
   let api: Api<any>;
 
-  const strip = () => dashboard.rootPage.getByTestId('nc-table-description-strip');
-  const editBtn = () => dashboard.rootPage.getByTestId('nc-table-description-edit-btn');
+  const topbar = () => dashboard.rootPage.locator('.nc-table-topbar');
+  const tableTitle = () => topbar().locator('.nc-active-table-title');
+  const description = () => topbar().getByTestId('nc-topbar-table-description');
+  const divider = () => topbar().locator('.nc-topbar-table-info-divider');
+  const editBtn = () => topbar().getByTestId('nc-topbar-table-description-edit-btn');
 
   test.beforeEach(async ({ page }) => {
     context = await setup({ page, isEmptyProject: false });
@@ -39,16 +42,29 @@ test.describe('Table description strip', () => {
     await unsetup(context);
   });
 
-  test('shows the full description and an edit button to the owner', async () => {
+  test('shows the table name, full description and an edit button to the owner', async () => {
     await dashboard.treeView.openTable({ title: 'Country', baseTitle: context.base.title });
 
-    await expect(strip()).toBeVisible();
-    await expect(strip()).toContainText(DESCRIPTION);
+    await expect(tableTitle()).toHaveText('Country');
+    await expect(divider()).toBeVisible();
+    await expect(description()).toBeVisible();
+    await expect(description()).toContainText(DESCRIPTION);
     await expect(editBtn()).toBeVisible();
 
-    // Tables without a description show no strip
+    // The refresh button now lives in the view toolbar
+    await expect(dashboard.rootPage.locator('.nc-table-toolbar').getByTestId('nc-toolbar-reload-btn')).toBeVisible();
+
+    // A non-default view still shows only the table name, not the view name
+    await dashboard.viewSidebar.createGridView({ title: 'By building' });
+    await expect(tableTitle()).toHaveText('Country');
+    await expect(topbar()).not.toContainText('By building');
+    await expect(description()).toContainText(DESCRIPTION);
+
+    // Tables without a description show the name with no divider or description
     await dashboard.treeView.openTable({ title: 'City', baseTitle: context.base.title });
-    await expect(strip()).toHaveCount(0);
+    await expect(tableTitle()).toHaveText('City');
+    await expect(divider()).toHaveCount(0);
+    await expect(description()).toHaveCount(0);
   });
 
   test('shows the description without an edit button to a viewer', async ({ page }) => {
@@ -78,8 +94,8 @@ test.describe('Table description strip', () => {
 
     await dashboard.treeView.openTable({ title: 'Country', baseTitle: context.base.title });
 
-    await expect(strip()).toBeVisible();
-    await expect(strip()).toContainText(DESCRIPTION);
+    await expect(description()).toBeVisible();
+    await expect(description()).toContainText(DESCRIPTION);
     await expect(editBtn()).toHaveCount(0);
   });
 });

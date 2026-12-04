@@ -290,6 +290,7 @@ watch(isDropdownOpen, async () => {
       '!pl-14': !isDefaultBaseLocal,
     }"
     :data-testid="`view-sidebar-view-${vModel.alias || vModel.title}`"
+    :data-active="activeView?.id === vModel.id"
     @click.prevent="handleOnClick"
   >
     <NcTooltip

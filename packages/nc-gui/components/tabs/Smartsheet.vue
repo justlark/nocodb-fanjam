@@ -28,7 +28,7 @@ const meta = computed<TableType | undefined>(() => {
 })
 
 const { handleSidebarOpenOnMobileForNonViews } = useConfigStore()
-const { activeTableId, activeTable } = storeToRefs(useTablesStore())
+const { activeTableId } = storeToRefs(useTablesStore())
 
 const { activeProjectId } = storeToRefs(useBases())
 
@@ -177,19 +177,15 @@ watch([activeViewTitleOrId, activeTableId], () => {
 
 const { leftSidebarWidth, windowSize, isFullScreen } = storeToRefs(useSidebarStore())
 
-const headerRef = ref<HTMLElement>()
+const topbarRef = ref()
 
-const { height: headerHeight } = useElementSize(headerRef, undefined, { box: 'border-box' })
+const { height: topbarHeight } = useElementSize(topbarRef, undefined, { box: 'border-box' })
 
-// Must match the condition inside SmartsheetTopbarTableDescription
-const hasDescriptionStrip = computed(() => openedViewsTab.value === 'view' && !!activeTable.value?.description?.trim())
-
-// When the description strip is shown, the header is taller than the 3rem top bar. Override
-// --topbar-height for the content subtree only, so the views that size themselves with it still fit.
+// The top bar grows past its 3rem minimum when a long table description wraps. Override
+// --topbar-height with the measured height for the content subtree only, so the views that
+// size themselves with it still fit.
 const contentStyle = computed(() => ({
-  ...(!isFullScreen.value && hasDescriptionStrip.value && headerHeight.value > 0
-    ? { '--topbar-height': `${headerHeight.value}px` }
-    : {}),
+  ...(!isFullScreen.value && topbarHeight.value > 0 ? { '--topbar-height': `${topbarHeight.value}px` } : {}),
   height: 'calc(100% - var(--topbar-height))',
 }))
 
@@ -281,10 +277,7 @@ watch(isViewsLoading, async () => {
     @drop="onDrop"
     @dragover.prevent
   >
-    <div v-if="!isFullScreen" ref="headerRef">
-      <SmartsheetTopbar />
-      <SmartsheetTopbarTableDescription v-if="openedViewsTab === 'view'" />
-    </div>
+    <SmartsheetTopbar v-if="!isFullScreen" ref="topbarRef" />
     <div :style="contentStyle">
       <NcFullScreen v-if="openedViewsTab === 'view'" v-model="isFullScreen" class="h-full" :page-only="true">
         <Splitpanes

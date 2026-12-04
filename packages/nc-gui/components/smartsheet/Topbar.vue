@@ -24,7 +24,7 @@ const { isFeatureEnabled } = useBetaFeatureToggle()
 
 const isSharedBase = computed(() => route.value.params.typeOrId === 'base')
 
-const topbarBreadcrumbItemWidth = computed(() => {
+const topbarLeftWidth = computed(() => {
   if (!isSharedBase.value && !isMobileMode.value) {
     return 'calc(\(100% - 167px - 24px\) / 2)'
   } else if (isMobileMode.value) {
@@ -40,7 +40,7 @@ const topbarBreadcrumbItemWidth = computed(() => {
     :class="{
       'bg-nc-bg-brand': isEditingDashboard,
     }"
-    class="nc-table-topbar py-2 border-b-1 border-nc-border-gray-medium flex gap-3 items-center justify-between overflow-hidden relative h-[var(--topbar-height)] max-h-[var(--topbar-height)] min-h-[var(--topbar-height)] md:(px-2) xs:(px-1)"
+    class="nc-table-topbar py-2 border-b-1 border-nc-border-gray-medium flex gap-3 items-center justify-between overflow-hidden relative min-h-[var(--topbar-height)] md:(px-2) xs:(px-1)"
     style="z-index: 7"
   >
     <template v-if="isViewsLoading && !activeAutomationId && !activeDashboardId">
@@ -50,11 +50,11 @@ const topbarBreadcrumbItemWidth = computed(() => {
       <div
         class="flex items-center gap-3 min-w-[calc(100%_-_62px)] md:min-w-[300px]"
         :style="{
-          width: topbarBreadcrumbItemWidth,
+          width: topbarLeftWidth,
         }"
       >
         <GeneralOpenLeftSidebarBtn />
-        <LazySmartsheetToolbarViewInfo v-if="!isPublic && !activeAutomationId && !activeDashboardId" />
+        <SmartsheetTopbarTableInfo v-if="!isPublic && !activeAutomationId && !activeDashboardId" />
         <LazySmartsheetTopbarAutomationInfo v-if="!isPublic && activeAutomationId" />
         <LazySmartsheetTopbarDashboardInfo v-if="!isPublic && activeDashboardId" />
       </div>

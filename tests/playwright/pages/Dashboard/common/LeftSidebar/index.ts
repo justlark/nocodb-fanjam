@@ -66,15 +66,16 @@ export class LeftSidebarPage extends BasePage {
    * Users who only belong to a single base don't get the base list (mini-sidebar button and drawer)
    */
   async isBaseListAvailable() {
+    // The page may still be (re)loading, e.g. right after a page reload
+    await this.rootPage.waitForLoadState('networkidle');
+
     if (!(await this.isMiniSidebarVisible())) return false;
 
-    // Wait for the sidebar to finish loading bases, as the base list button visibility depends on it
-    if (await this.get().isVisible()) {
-      await this.get()
-        .locator('.nc-treeview-active-base, .nc-treeview-base-list')
-        .first()
-        .waitFor({ state: 'visible' });
-    }
+    // The base list button is only hidden once bases have loaded, so wait for that before checking
+    await this.dashboard
+      .get()
+      .locator('[data-testid="nc-mini-sidebar"][data-bases-loaded="true"]')
+      .waitFor({ state: 'visible' });
 
     return (await this.miniSidebar.getByTestId('nc-sidebar-project-btn').count()) > 0;
   }
@@ -82,7 +83,7 @@ export class LeftSidebarPage extends BasePage {
   async verifyBaseListOpen(open: boolean = false) {
     if (!(await this.isNewSidebar())) return true;
 
-    if ((await this.isMiniSidebarVisible()) && !(await this.isBaseListAvailable())) return false;
+    if (!(await this.isBaseListAvailable())) return false;
 
     if (!(await this.get().isVisible())) {
       await this.miniSidebarActionClick({ type: 'base' });

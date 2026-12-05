@@ -81,8 +81,14 @@ export class TreeViewPage extends BasePage {
   }
 
   async openBase({ title }: { title: string }) {
-    // Without a base list, the only base is always open
-    if (!(await this.dashboard.leftSidebar.isBaseListAvailable())) return;
+    // Without a base list, the sidebar always shows the only base, but the page may still be on another
+    // (e.g. deleted) base: navigate to it through its overview
+    if (!(await this.dashboard.leftSidebar.isBaseListAvailable())) {
+      await this.get().getByTestId(`nc-sidebar-base-title-${title}`).waitFor({ state: 'visible' });
+      await this.get().getByTestId('nc-sidebar-base-overview-btn').click();
+      await this.dashboard.leftSidebar.active_base.waitFor({ state: 'visible' });
+      return;
+    }
 
     await this.dashboard.leftSidebar.verifyBaseListOpen(true);
 

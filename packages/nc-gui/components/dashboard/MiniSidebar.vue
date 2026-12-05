@@ -16,7 +16,7 @@ const { activeWorkspaceId, isWorkspaceSettingsPageOpened, isIntegrationsPageOpen
 
 const { navigateToWorkspaceSettings, navigateToIntegrations: _navigateToIntegrations } = workspaceStore
 
-const { basesList, showProjectList, isSingleBase } = storeToRefs(useBases())
+const { basesList, showProjectList, isSingleBase, isProjectsLoaded } = storeToRefs(useBases())
 
 const { isSharedBase } = storeToRefs(useBase())
 
@@ -100,7 +100,7 @@ useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <div class="nc-mini-sidebar" data-testid="nc-mini-sidebar">
+  <div class="nc-mini-sidebar" data-testid="nc-mini-sidebar" :data-bases-loaded="isProjectsLoaded">
     <div class="flex flex-col items-center">
       <DashboardMiniSidebarItemWrapper size="small" show-in-mobile>
         <div

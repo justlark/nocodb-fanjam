@@ -246,6 +246,13 @@ export class TreeViewPage extends BasePage {
 
     // After table create we navigate to that table and sidebar will be base homepage instead of baselist, so we have to wait for that
     await this.dashboard.leftSidebar.active_base.waitFor({ state: 'visible' });
+
+    // Without a base list the sidebar already shows the base homepage, so also wait for the navigation to the new table,
+    // or it may happen in the middle of the next steps
+    await this.get()
+      .locator('.nc-table-node-wrapper[data-active="true"]')
+      .filter({ has: this.rootPage.getByTestId(`nc-tbl-side-node-${title}`) })
+      .waitFor({ state: 'visible' });
   }
 
   async verifyTable({

@@ -83,7 +83,11 @@ export class LeftSidebarPage extends BasePage {
   async verifyBaseListOpen(open: boolean = false) {
     if (!(await this.isNewSidebar())) return true;
 
-    if (!(await this.isBaseListAvailable())) return false;
+    if (!(await this.isBaseListAvailable())) {
+      // Keep the same settle time as with a base list below: many tests implicitly rely on it
+      await this.rootPage.waitForTimeout(500);
+      return false;
+    }
 
     if (!(await this.get().isVisible())) {
       await this.miniSidebarActionClick({ type: 'base' });

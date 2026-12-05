@@ -24,4 +24,16 @@ test.describe('Base operations', () => {
     await dashboard.treeView.deleteProject({ title: 'base-rename', context });
   });
 
+  test('base list is only shown with multiple bases', async () => {
+    // Other bases of the test user may be around, so don't assume there's only the one from setup
+    const initialBaseCount = (await context.api.base.list()).list.length;
+
+    await dashboard.leftSidebar.verifyMiniSidebarActions({ types: ['base'], isVisible: initialBaseCount > 1 });
+
+    await dashboard.leftSidebar.createProject({ title: 'base-second', context });
+    await dashboard.leftSidebar.verifyMiniSidebarActions({ types: ['base'], isVisible: true });
+
+    await dashboard.treeView.deleteProject({ title: 'base-second', context });
+    await dashboard.leftSidebar.verifyMiniSidebarActions({ types: ['base'], isVisible: initialBaseCount > 1 });
+  });
 });

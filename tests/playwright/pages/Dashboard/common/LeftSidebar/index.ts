@@ -62,8 +62,32 @@ export class LeftSidebarPage extends BasePage {
     return (await this.miniSidebar.count()) > 0;
   }
 
+  /**
+   * Users who only belong to a single base don't get the base list (mini-sidebar button and drawer)
+   */
+  async isBaseListAvailable() {
+    // The page may still be (re)loading, e.g. right after a page reload
+    await this.rootPage.waitForLoadState('networkidle');
+
+    if (!(await this.isMiniSidebarVisible())) return false;
+
+    // The base list button is only hidden once bases have loaded, so wait for that before checking
+    await this.dashboard
+      .get()
+      .locator('[data-testid="nc-mini-sidebar"][data-bases-loaded="true"]')
+      .waitFor({ state: 'visible' });
+
+    return (await this.miniSidebar.getByTestId('nc-sidebar-project-btn').count()) > 0;
+  }
+
   async verifyBaseListOpen(open: boolean = false) {
     if (!(await this.isNewSidebar())) return true;
+
+    if (!(await this.isBaseListAvailable())) {
+      // Keep the same settle time as with a base list below: many tests implicitly rely on it
+      await this.rootPage.waitForTimeout(500);
+      return false;
+    }
 
     if (!(await this.get().isVisible())) {
       await this.miniSidebarActionClick({ type: 'base' });
@@ -83,11 +107,48 @@ export class LeftSidebarPage extends BasePage {
     return isListOpen;
   }
 
+  /**
+   * Opens the create base dialog, from the base list if available, else from the mini-sidebar create new menu
+   */
+  async openCreateProjectDlg() {
+    if (await this.isBaseListAvailable()) {
+      await this.verifyBaseListOpen(true);
+      await this.btn_newProject.click();
+      return;
+    }
+
+    await this.miniSidebar.getByTestId('nc-mini-sidebar-create-new-btn').click();
+    await this.rootPage.getByTestId('mini-sidebar-base-create').click();
+  }
+
+  async verifyCreateProjectAccess({ isVisible }: { isVisible: boolean }) {
+    if (await this.isBaseListAvailable()) {
+      await this.verifyBaseListOpen(true);
+
+      if (isVisible) await expect(this.btn_newProject).toBeVisible();
+      else await expect(this.btn_newProject).toHaveCount(0);
+      return;
+    }
+
+    const createNewBtn = this.miniSidebar.getByTestId('nc-mini-sidebar-create-new-btn');
+
+    if (!(await createNewBtn.count())) {
+      expect(isVisible).toBeFalsy();
+      return;
+    }
+
+    await createNewBtn.click();
+
+    if (isVisible) await expect(this.rootPage.getByTestId('mini-sidebar-base-create')).toBeVisible();
+    else await expect(this.rootPage.getByTestId('mini-sidebar-base-create')).toHaveCount(0);
+
+    await this.rootPage.keyboard.press('Escape');
+  }
+
   async createProject({ title, context }: { title: string; context: NcContext }) {
     title = isEE() ? title : `nc-${context.workerId}-${title}`;
-    await this.verifyBaseListOpen(true);
 
-    await this.btn_newProject.click();
+    await this.openCreateProjectDlg();
 
     if (isEE()) {
       await this.rootPage.locator('.nc-create-base').waitFor();

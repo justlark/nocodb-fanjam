@@ -81,6 +81,15 @@ export class TreeViewPage extends BasePage {
   }
 
   async openBase({ title }: { title: string }) {
+    // Without a base list, the sidebar always shows the only base, but the page may still be on another
+    // (e.g. deleted) base: navigate to it through its overview
+    if (!(await this.dashboard.leftSidebar.isBaseListAvailable())) {
+      await this.get().getByTestId(`nc-sidebar-base-title-${title}`).waitFor({ state: 'visible' });
+      await this.get().getByTestId('nc-sidebar-base-overview-btn').click();
+      await this.dashboard.leftSidebar.active_base.waitFor({ state: 'visible' });
+      return;
+    }
+
     await this.dashboard.leftSidebar.verifyBaseListOpen(true);
 
     const nodes = this.get().locator(`[data-testid="nc-sidebar-base-${title.toLowerCase()}"]`);
@@ -171,11 +180,14 @@ export class TreeViewPage extends BasePage {
   }) {
     if (skipOpeningModal) return;
 
-    await this.dashboard.leftSidebar.miniSidebarActionClick({ type: 'base' });
-    await this.rootPage.waitForTimeout(500);
+    const verifyBaseListOpen = await this.dashboard.leftSidebar.isBaseListAvailable();
 
-    await this.dashboard.leftSidebar.verifyBaseListOpen(true);
-    const verifyBaseListOpen = true;
+    if (verifyBaseListOpen) {
+      await this.dashboard.leftSidebar.miniSidebarActionClick({ type: 'base' });
+      await this.rootPage.waitForTimeout(500);
+
+      await this.dashboard.leftSidebar.verifyBaseListOpen(true);
+    }
 
     switch (type) {
       case 'table': {
@@ -234,6 +246,13 @@ export class TreeViewPage extends BasePage {
 
     // After table create we navigate to that table and sidebar will be base homepage instead of baselist, so we have to wait for that
     await this.dashboard.leftSidebar.active_base.waitFor({ state: 'visible' });
+
+    // Without a base list the sidebar already shows the base homepage, so also wait for the navigation to the new table,
+    // or it may happen in the middle of the next steps
+    await this.get()
+      .locator('.nc-table-node-wrapper[data-active="true"]')
+      .filter({ has: this.rootPage.getByTestId(`nc-tbl-side-node-${title}`) })
+      .waitFor({ state: 'visible' });
   }
 
   async verifyTable({
@@ -404,7 +423,18 @@ export class TreeViewPage extends BasePage {
 
     const count = param.role.toLowerCase() === 'creator' || param.role.toLowerCase() === 'owner' ? 1 : 0;
 
-    if (param.mode !== 'shareBase') {
+    if (param.mode !== 'shareBase' && !(await this.dashboard.leftSidebar.isBaseListAvailable())) {
+      // Without a base list, only the base header is shown: create new is visible only for owner & creator,
+      // and the base header dropdown only for users who can manage the base
+      await this.dashboard.leftSidebar.active_base.waitFor({ state: 'visible' });
+      await expect(this.createNewButton).toHaveCount(count);
+
+      await this.dashboard.sidebar.tableNode.verifyTableOptions({
+        tableTitle: param.tableTitle,
+        isVisible: !!count,
+        checkMenuOptions: false,
+      });
+    } else if (param.mode !== 'shareBase') {
       await this.dashboard.leftSidebar.verifyBaseListOpen(true);
       const pjtNode = await this.getProject({ title: param.baseTitle });
       await pjtNode.hover();
@@ -427,9 +457,11 @@ export class TreeViewPage extends BasePage {
   async openProject({ title, context }: { title: string; context: NcContext }) {
     title = this.scopedProjectTitle({ title, context });
 
-    await this.dashboard.leftSidebar.verifyBaseListOpen(true);
+    if (await this.dashboard.leftSidebar.isBaseListAvailable()) {
+      await this.dashboard.leftSidebar.verifyBaseListOpen(true);
 
-    await this.get().getByTestId(`nc-sidebar-base-title-${title}`).click();
+      await this.get().getByTestId(`nc-sidebar-base-title-${title}`).click();
+    }
 
     await this.dashboard.leftSidebar.active_base.waitFor({ state: 'visible' });
 

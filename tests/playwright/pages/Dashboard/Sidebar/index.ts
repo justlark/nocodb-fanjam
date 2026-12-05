@@ -53,10 +53,7 @@ export class SidebarPage extends BasePage {
   }
 
   async verifyCreateProjectBtn({ isVisible }: { isVisible: boolean }) {
-    await this.dashboard.leftSidebar.verifyBaseListOpen(true);
-
-    if (isVisible) await expect(this.createProjectBtn).toBeVisible();
-    else await expect(this.createProjectBtn).toHaveCount(0);
+    await this.dashboard.leftSidebar.verifyCreateProjectAccess({ isVisible });
   }
 
   async openProject({ title }: { title: string }) {
@@ -77,9 +74,8 @@ export class SidebarPage extends BasePage {
     networkValidation?: boolean;
     navigateTobase?: boolean;
   }) {
-    await this.dashboard.leftSidebar.verifyBaseListOpen(true);
+    await this.dashboard.leftSidebar.openCreateProjectDlg();
 
-    await this.createProjectBtn.click();
     if (type === ProjectTypes.DOCUMENTATION) {
       await this.dashboard.get().locator('.nc-create-base-btn-docs').click();
     }

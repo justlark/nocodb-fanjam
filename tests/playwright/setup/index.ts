@@ -290,9 +290,12 @@ async function localInit({
       if (bases) {
         for (const p of bases.list) {
           // check if p.title starts with baseTitle
+          // Also delete bases left behind by earlier tests of this worker (see `scopedProjectTitle`), as the
+          // UI differs with the number of bases (e.g. the base list is hidden when there's only one)
           if (
             p.title.startsWith(`pgExtREST${process.env.TEST_PARALLEL_INDEX}`) ||
-            p.title.startsWith(`xcdb_p${process.env.TEST_PARALLEL_INDEX}`)
+            p.title.startsWith(`xcdb_p${process.env.TEST_PARALLEL_INDEX}`) ||
+            p.title.startsWith(`nc-${process.env.TEST_PARALLEL_INDEX}-`)
           ) {
             try {
               await api.base.delete(p.id);

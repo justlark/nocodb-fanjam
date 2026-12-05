@@ -15,7 +15,7 @@ const basesStore = useBases()
 
 const { createProject: _createProject, updateProject } = basesStore
 
-const { bases, basesList, activeProjectId, showProjectList, isProjectsLoaded } = storeToRefs(basesStore)
+const { bases, basesList, activeProjectId, showProjectList, isProjectsLoaded, isSingleBase } = storeToRefs(basesStore)
 
 const { isWorkspaceLoading, activeWorkspaceId } = storeToRefs(useWorkspace())
 
@@ -51,9 +51,15 @@ const { refreshCommandPalette } = useCommandPalette()
 
 const { addUndo, defineProjectScope } = useUndoRedo()
 
-const openedBase = computed(() => {
-  return basesList.value.find((b) => b.id === activeProjectId.value)
-})
+const activeBase = computed(() => basesList.value.find((b) => b.id === activeProjectId.value))
+
+/**
+ * Single-base users never see the base list, so show their only base even on pages
+ * without an active base (e.g. integrations or team & settings)
+ */
+const fallbackBase = computed(() => (!activeBase.value && isSingleBase.value ? basesList.value[0] : undefined))
+
+const openedBase = computed(() => activeBase.value ?? fallbackBase.value)
 
 const stopLoading = ref(false)
 
@@ -88,7 +94,7 @@ watch(
       clearTimeout(stopTimerId)
 
       // If their is no active project then show base list
-      if (!showProjectList.value && (!activeProjectId.value || !openedBase.value?.id)) {
+      if (!isSingleBase.value && !showProjectList.value && (!activeProjectId.value || !openedBase.value?.id)) {
         showProjectList.value = true
       }
     }, 5000)
@@ -420,6 +426,28 @@ watch([searchInputRef, showProjectList], () => {
   })
 })
 
+// Base routes load their own base; the fallback base has to be loaded here
+watch(
+  () => fallbackBase.value?.id,
+  async (baseId) => {
+    if (!baseId || basesStore.isProjectPopulated(baseId)) return
+
+    const base = bases.value.get(baseId)
+    if (!base || base.isLoading) return
+
+    base.isLoading = true
+
+    try {
+      await basesStore.loadProject(baseId)
+      await loadProjectTables(baseId)
+    } finally {
+      const updatedBase = bases.value.get(baseId)
+      if (updatedBase) updatedBase.isLoading = false
+    }
+  },
+  { immediate: true },
+)
+
 watch(isProjectsLoaded, () => {
   if (isProjectsLoaded.value && basesList.value.length) {
     transitionName.value = showProjectList.value ? 'slide-left' : 'slide-right'
@@ -502,7 +530,7 @@ watch(isProjectsLoaded, () => {
       <!-- Project Home -->
       <template v-if="!showProjectList">
         <div
-          v-if="activeProjectId && openedBase?.id && !openedBase.isLoading"
+          v-if="openedBase?.id && !openedBase.isLoading"
           class="absolute w-full h-full top-0 left-0 z-5 flex flex-col"
         >
           <ProjectWrapper :base-role="openedBase?.project_role" :base="openedBase">

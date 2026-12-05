@@ -171,7 +171,10 @@ export const useViewsStore = defineStore('viewsStore', () => {
           tableId,
           (viewsByTable.value.get(tableId) ?? []).sort((a, b) => a.order! - b.order!),
         )
-        isViewsLoading.value = false
+        // FanJam: honor ignoreLoading here too. Background loads (e.g. the sidebar loading every table's
+        // views) must not clear the active view's loading state while its own fetch is still in flight,
+        // or the topbar/toolbar flip out of their skeletons early and Vue's patch can break.
+        if (!ignoreLoading) isViewsLoading.value = false
         return viewsByTable.value.get(tableId)
       }
       if (!ignoreLoading) isViewsLoading.value = true

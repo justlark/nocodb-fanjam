@@ -46,6 +46,11 @@ test.describe('Top bar table name and description', () => {
     await dashboard.treeView.openTable({ title: 'Country', baseTitle: context.base.title });
 
     await expect(tableTitle()).toHaveText('Country');
+
+    // The table name is a plain label, not a table-switcher dropdown
+    await tableTitle().click();
+    await expect(dashboard.rootPage.getByPlaceholder('Search tables')).toHaveCount(0);
+
     await expect(divider()).toBeVisible();
     await expect(description()).toBeVisible();
     await expect(description()).toContainText(DESCRIPTION);

@@ -48,41 +48,33 @@ function openTableDescriptionDialog() {
     class="nc-topbar-table-info flex items-center gap-2 min-w-0 flex-1 select-none"
     :class="{ 'text-base': isMobileMode }"
   >
-    <SmartsheetTopbarTableListDropdown v-if="activeTable">
-      <template #default="{ isOpen }">
-        <div
-          class="flex-none min-w-0 rounded-lg h-8 px-2 text-gray-800 font-semibold hover:(bg-gray-100 text-gray-900) flex items-center gap-1 cursor-pointer"
-          :class="isMobileMode ? 'max-w-full' : 'max-w-1/3'"
-        >
-          <LazyGeneralEmojiPicker :emoji="activeTable?.meta?.icon" readonly size="xsmall" class="mr-1">
-            <template #default>
-              <GeneralIcon icon="table" class="min-w-5 !text-gray-700" />
-            </template>
-          </LazyGeneralEmojiPicker>
+    <div
+      v-if="activeTable"
+      class="flex-none min-w-0 rounded-lg h-8 px-2 text-gray-800 font-semibold flex items-center gap-1"
+      :class="isMobileMode ? 'max-w-full' : 'max-w-1/3'"
+    >
+      <LazyGeneralEmojiPicker :emoji="activeTable?.meta?.icon" readonly size="xsmall" class="mr-1">
+        <template #default>
+          <GeneralIcon icon="table" class="min-w-5 !text-gray-700" />
+        </template>
+      </LazyGeneralEmojiPicker>
 
-          <NcTooltip class="truncate nc-active-table-title max-w-full !leading-5" show-on-truncate-only :disabled="isOpen">
-            <template #title>
-              {{ activeTable?.title }}
-            </template>
-            <span
-              class="text-ellipsis"
-              :style="{
-                wordBreak: 'keep-all',
-                whiteSpace: 'nowrap',
-                display: 'inline',
-              }"
-            >
-              {{ activeTable?.title }}
-            </span>
-          </NcTooltip>
-          <GeneralIcon
-            icon="chevronDown"
-            class="!text-current opacity-70 flex-none transform transition-transform duration-25 w-3.5 h-3.5"
-            :class="{ '!rotate-180': isOpen }"
-          />
-        </div>
-      </template>
-    </SmartsheetTopbarTableListDropdown>
+      <NcTooltip class="truncate nc-active-table-title max-w-full !leading-5" show-on-truncate-only>
+        <template #title>
+          {{ activeTable?.title }}
+        </template>
+        <span
+          class="text-ellipsis"
+          :style="{
+            wordBreak: 'keep-all',
+            whiteSpace: 'nowrap',
+            display: 'inline',
+          }"
+        >
+          {{ activeTable?.title }}
+        </span>
+      </NcTooltip>
+    </div>
 
     <template v-if="description">
       <div class="nc-topbar-table-info-divider flex-none self-stretch w-px my-1.5 bg-nc-border-gray-medium" />

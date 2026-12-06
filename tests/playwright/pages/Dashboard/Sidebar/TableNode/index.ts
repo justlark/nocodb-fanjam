@@ -75,14 +75,8 @@ export class SidebarTableNodeObject extends BasePage {
         return;
       }
     } else {
-      await this.clickOptions({ tableTitle });
-      await this.rootPage.getByTestId(`sidebar-table-context-menu-list-${tableTitle}`).waitFor({ state: 'visible' });
-
-      await expect(
-        this.rootPage.getByTestId(`sidebar-table-context-menu-list-${tableTitle}`).locator('li.ant-dropdown-menu-item')
-      ).toHaveCount(0);
-
-      await this.clickOptions({ tableTitle });
+      // The options menu is hidden entirely when it would only contain "Copy table ID".
+      await expect(this.get({ tableTitle }).getByTestId(`nc-sidebar-table-context-menu`)).toHaveCount(0);
       return;
     }
 

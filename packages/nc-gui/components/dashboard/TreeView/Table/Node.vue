@@ -156,25 +156,14 @@ const canUserEditEmote = computed(() => {
   return isUIAllowed('tableIconEdit', { roles: baseRole?.value })
 })
 
-const isExpanded = ref(false)
-const isLoading = ref(false)
-
-const onExpand = async () => {
-  if (isExpanded.value) {
-    isExpanded.value = false
-    return
-  }
-
-  isLoading.value = true
+// FanJam: view lists are always expanded, so load each table's views up front.
+onMounted(async () => {
   try {
     await _loadViews({ tableId: table.value.id, ignoreLoading: true })
   } catch (e) {
     message.error(await extractSdkResponseErrorMsg(e))
-  } finally {
-    isLoading.value = false
-    isExpanded.value = true
   }
-}
+})
 
 const onOpenTable = async () => {
   if (isEditing.value || isStopped.value) return
@@ -184,7 +173,6 @@ const onOpenTable = async () => {
     return
   }
 
-  isLoading.value = true
   try {
     await _openTable(table.value)
 
@@ -193,49 +181,20 @@ const onOpenTable = async () => {
     }
   } catch (e) {
     message.error(await extractSdkResponseErrorMsg(e))
-  } finally {
-    isLoading.value = false
-    isExpanded.value = true
   }
 }
-
-watch(
-  () => activeView.value?.id,
-  () => {
-    if (!activeView.value) return
-
-    if (activeView.value?.fk_model_id === table.value?.id) {
-      isExpanded.value = true
-    }
-  },
-  {
-    immediate: true,
-  },
-)
 
 const isTableOpened = computed(() => {
   return openedTableId.value === table.value?.id && (activeView.value?.is_default || !activeViewTitleOrId.value)
 })
 
-let tableTimeout: NodeJS.Timeout
-
-watch(openedTableId, () => {
-  if (tableTimeout) {
-    clearTimeout(tableTimeout)
-  }
-
-  if (table.value.id !== openedTableId.value && isExpanded.value) {
-    const views = viewsByTable.value.get(table.value.id!)?.filter((v) => !v.is_default) ?? []
-
-    if (views.length) return
-
-    tableTimeout = setTimeout(() => {
-      if (isExpanded.value) {
-        isExpanded.value = false
-      }
-      clearTimeout(tableTimeout)
-    }, 10000)
-  }
+// FanJam: hide the options menu when it would only contain "Copy table ID".
+const hasTableOptions = computed(() => {
+  const opts = { roles: baseRole?.value, source: source.value }
+  return (
+    isUIAllowed('tableDescriptionEdit', opts) ||
+    (!isSharedBase && (isUIAllowed('tableRename', opts) || isUIAllowed('tableDelete', opts)))
+  )
 })
 
 const duplicateTable = (table: SidebarTableNode) => {
@@ -544,7 +503,7 @@ async function onRename() {
             </NcButton>
           </NcTooltip>
 
-          <NcDropdown v-model:visible="isOptionsOpen" :trigger="['click']" @click.stop>
+          <NcDropdown v-if="hasTableOptions" v-model:visible="isOptionsOpen" :trigger="['click']" @click.stop>
             <NcButton
               v-e="['c:table:option']"
               class="nc-sidebar-node-btn nc-tbl-context-menu text-nc-content-gray-subtle hover:text-nc-content-gray"
@@ -712,23 +671,6 @@ async function onRename() {
               </NcMenu>
             </template>
           </NcDropdown>
-
-          <NcButton
-            v-e="['c:table:toggle-expand']"
-            type="text"
-            size="xxsmall"
-            class="nc-sidebar-node-btn nc-sidebar-expand text-nc-content-gray-subtle2 hover:text-nc-content-gray"
-            :class="{
-              '!opacity-100 !visible': isOptionsOpen,
-            }"
-            @click.stop="onExpand"
-          >
-            <GeneralIcon
-              icon="chevronRight"
-              class="nc-sidebar-source-node-btns cursor-pointer transform transition-transform duration-200 !text-current text-[20px]"
-              :class="{ '!rotate-90': isExpanded }"
-            />
-          </NcButton>
         </div>
       </div>
     </div>
@@ -744,7 +686,7 @@ async function onRename() {
       :table-id="table.id"
       :title="table.title"
     />
-    <DashboardTreeViewViewsList v-if="isExpanded" :table-id="table.id" :base-id="base.id" />
+    <DashboardTreeViewViewsList :table-id="table.id" :base-id="base.id" />
   </div>
 </template>
 

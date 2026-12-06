@@ -38,8 +38,9 @@ export class CmdL extends BasePage {
     await this.dashboardPage.rootPage.keyboard.press('Enter');
   }
 
-  async getActiveViewTitle() {
-    return await this.dashboardPage.get().locator('.nc-active-view-title').innerText();
+  async isDefaultViewActive() {
+    // The sidebar doesn't list default views, so no view row is marked active while one is open.
+    return (await this.dashboardPage.get().locator('[data-testid^="view-sidebar-view-"][data-active="true"]').count()) === 0;
   }
 
   async getActiveTableTitle() {

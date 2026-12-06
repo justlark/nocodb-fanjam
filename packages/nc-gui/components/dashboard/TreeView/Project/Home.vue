@@ -145,6 +145,8 @@ const hasTableCreatePermission = computed(() => {
       </div>
     </div>
 
+    <div v-if="!isSharedBase" class="mx-3 border-t-1 border-nc-border-gray-medium" />
+
     <div class="flex-1 relative overflow-y-auto nc-scrollbar-thin">
       <Table :base-id="base.id" />
     </div>

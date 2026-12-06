@@ -109,6 +109,12 @@ export class DashboardPage extends BasePage {
   }
 
   async clickOnBaseMenuLink() {
+    // Base header (no base list): the whole header opens the base menu
+    if (!(await this.leftSidebar.isBaseListAvailable())) {
+      await this.leftSidebar.get().locator(`.base-title-node.nc-project-header`).click();
+      return;
+    }
+
     // Open base list sidebar if it is not open
     await this.leftSidebar.verifyBaseListOpen(true);
 

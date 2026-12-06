@@ -22,6 +22,12 @@ export class SidebarProjectNodeObject extends BasePage {
   }
 
   async clickOptions({ baseTitle }: { baseTitle: string }) {
+    // Base header (no base list): the whole header opens the options dropdown
+    if (!(await this.sidebar.dashboard.leftSidebar.isBaseListAvailable())) {
+      await this.get({ baseTitle }).click();
+      return;
+    }
+
     await this.get({
       baseTitle,
     }).hover();
@@ -34,6 +40,16 @@ export class SidebarProjectNodeObject extends BasePage {
   }
 
   async verifyTableAddBtn({ baseTitle, visible }: { baseTitle: string; visible: boolean }) {
+    // Base header (no base list): tables are added from the create new button instead
+    if (!(await this.sidebar.dashboard.leftSidebar.isBaseListAvailable())) {
+      const createNewBtn = this.sidebar.get().getByTestId('nc-home-create-new-btn');
+
+      if (visible) await expect(createNewBtn).toBeVisible();
+      else await expect(createNewBtn).toHaveCount(0);
+
+      return;
+    }
+
     await this.sidebar.dashboard.leftSidebar.verifyBaseListOpen(true);
 
     await this.get({

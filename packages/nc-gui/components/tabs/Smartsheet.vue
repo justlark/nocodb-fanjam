@@ -177,6 +177,18 @@ watch([activeViewTitleOrId, activeTableId], () => {
 
 const { leftSidebarWidth, windowSize, isFullScreen } = storeToRefs(useSidebarStore())
 
+const topbarRef = ref()
+
+const { height: topbarHeight } = useElementSize(topbarRef, undefined, { box: 'border-box' })
+
+// The top bar grows past its 3rem minimum when a long table description wraps. Override
+// --topbar-height with the measured height for the content subtree only, so the views that
+// size themselves with it still fit.
+const contentStyle = computed(() => ({
+  ...(!isFullScreen.value && topbarHeight.value > 0 ? { '--topbar-height': `${topbarHeight.value}px` } : {}),
+  height: 'calc(100% - var(--topbar-height))',
+}))
+
 const { isPanelExpanded, extensionPanelSize } = useExtensions()
 
 const { isPanelExpanded: isActionPanelExpanded, actionPanelSize } = useActionPane()
@@ -265,8 +277,8 @@ watch(isViewsLoading, async () => {
     @drop="onDrop"
     @dragover.prevent
   >
-    <SmartsheetTopbar v-if="!isFullScreen" />
-    <div style="height: calc(100% - var(--topbar-height))">
+    <SmartsheetTopbar v-if="!isFullScreen" ref="topbarRef" />
+    <div :style="contentStyle">
       <NcFullScreen v-if="openedViewsTab === 'view'" v-model="isFullScreen" class="h-full" :page-only="true">
         <Splitpanes
           class="nc-extensions-content-resizable-wrapper"

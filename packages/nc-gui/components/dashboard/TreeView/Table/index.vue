@@ -25,8 +25,6 @@ const { loadProject } = basesStore
 
 const { setMenuContext } = inject(TreeViewInj)!
 
-const isExpanded = ref(true)
-
 const activeKey = ref<string[]>([])
 
 const filterQuery = ref('')
@@ -147,8 +145,6 @@ function openTableCreateDialog(sourceIndex?: number | undefined, showSourceSelec
 
     if (!table) return
 
-    isExpanded.value = true
-
     if (!activeKey.value || !activeKey.value.includes(`collapse-${sourceId}`)) {
       activeKey.value.push(`collapse-${sourceId}`)
     }
@@ -209,17 +205,8 @@ onKeyStroke('Escape', () => {
 </script>
 
 <template>
-  <div class="nc-project-home-section">
-    <div class="nc-project-home-section-header !cursor-pointer" @click.stop="isExpanded = !isExpanded">
-      <div class="flex-1">{{ $t('objects.tables') }}</div>
-
-      <GeneralIcon
-        icon="chevronRight"
-        class="flex-none nc-sidebar-source-node-btns cursor-pointer transform transition-transform duration-200 text-[20px] text-nc-content-gray-muted"
-        :class="{ '!rotate-90': isExpanded }"
-      />
-    </div>
-    <div key="g1" class="overflow-x-hidden transition-max-height" :class="{ 'max-h-0': !isExpanded }">
+  <div class="nc-project-home-section pt-1">
+    <div key="g1" class="overflow-x-hidden">
       <template v-if="base && base?.sources">
         <div class="flex-1 overflow-y-auto overflow-x-hidden flex flex-col" :class="{ 'mb-[20px]': isSharedBase }">
           <div v-if="base?.sources?.[0]?.enabled" class="flex-1">
